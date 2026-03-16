@@ -1,0 +1,260 @@
+---
+globs: app/**/*.ts
+alwaysApply: false
+---
+# 🔒 ARCHITECTURE ENFORCEMENT (NON-NEGOTIABLE)
+
+## Layer Flow (STRICT)
+
+route → service → repository → prisma
+
+### Hard Restrictions
+
+- Routes:
+  - MUST call services only.
+  - MUST NOT access Prisma.
+  - MUST NOT access repositories directly.
+  - MUST wrap handlers with asyncHandler.
+  - MUST use express-validator.
+  - MUST NOT contain business logic.
+
+- Services:
+  - MUST contain business logic only.
+  - MUST NOT access req/res.
+  - MUST NOT return Express Response.
+  - MUST call repositories only.
+  - MUST throw ApiException for errors.
+  - MUST define explicit return types.
+
+- Repositories:
+  - MUST contain only data access logic.
+  - MUST use PrismaClient from app/client/prisma.ts.
+  - MUST NOT contain business logic.
+  - MUST NOT access other repositories.
+
+- Prisma:
+  - MUST be used only inside repository layer.
+  - Raw SQL is forbidden unless explicitly justified.
+
+Violation requires refactor.
+
+---
+
+# 📁 MODULE STRUCTURE (STRICT FEATURE-BASED)
+
+Each module MUST follow:
+
+module/
+├── module.route.ts
+├── module.service.ts
+├── module.repository.ts
+├── module.types.ts
+├── module.validator.ts
+└── index.ts
+
+Rules:
+
+- All interfaces and DTOs MUST be inside module.types.ts
+- No inline type definitions inside routes/services
+- No cross-module repository imports
+- Services may call other services via public APIs only
+
+---
+
+# 🧠 TYPESCRIPT (ZERO ANY POLICY)
+
+Strict mode required.
+
+## Forbidden:
+
+- any
+- as any
+- implicit any
+- untyped params
+- missing return types
+- non-null assertion (!) without explanation
+
+## Required:
+
+- Explicit return types for all functions
+- DTO naming convention:
+  - Create<Entity>DTO
+  - Update<Entity>DTO
+  - <Entity>ResponseDTO
+- Use interface for DTOs
+- Use enum instead of string literals
+- Use union types instead of magic values
+- Use Readonly<T> for immutable responses
+- Use Partial<T> only for update DTOs
+- Never export Prisma types directly to route layer
+
+---
+
+# 📦 API CONTRACT STANDARDIZATION
+
+## Success Response Shape (STRICT)
+
+{
+data: T,
+responseStatus: 200
+}
+
+Routes must not manually send responses.
+asyncHandler handles BaseResponse wrapping.
+
+## Error Response Shape
+
+{
+status: number,
+code: string,
+message: string,
+errorDescription?: string
+}
+
+Rules:
+
+- Always throw ApiException
+- Always use ErrorCodes enum
+- Never use throw new Error()
+- Never return error objects manually
+
+---
+
+# 🔎 VALIDATION RULES
+
+- Validation must be in module.validator.ts
+- Use express-validator
+- Validate and sanitize all inputs
+- No direct usage of req.body without validation
+- Centralize validation messages
+- Reject unknown fields
+
+---
+
+# ⚡ PRISMA OPTIMIZATION RULES
+
+## Data Fetching
+
+- Always use select
+- Never return full model
+- Avoid deep nested selects (>2 levels)
+- Use findFirst when expecting single record
+- Use pagination for all list endpoints
+- Prefer cursor-based pagination for large datasets
+- Never use include unless strictly required
+
+## Performance
+
+- Index:
+  - companyId
+  - foreign keys
+  - frequently filtered fields
+- Use transactions for:
+  - payroll runs
+  - financial writes
+  - batch operations
+- Avoid N+1 queries
+- Avoid unnecessary count() calls
+
+---
+
+# 🏢 MULTI-TENANT SAFETY (MANDATORY)
+
+All queries MUST include companyId filter.
+
+Example rule:
+
+where: {
+companyId: context.companyId
+}
+
+No query is allowed without tenant scoping.
+
+---
+
+# 🔐 SECURITY STANDARDS
+
+- Protected routes MUST use isAuthenticated middleware
+- Rate-limit public endpoints
+- Do NOT log secrets
+- Do NOT log full request bodies
+- Do NOT expose internal error stacks
+- Never trust client-provided companyId
+- Extract tenant from authenticated context
+
+---
+
+# 🧹 CLEAN CODE ENFORCEMENT
+
+- Max function length: 40 lines
+- Max file length: 300 lines
+- Single responsibility per file
+- No nested try/catch blocks
+- No empty catch blocks
+- Remove dead code
+- No console.log in production
+- Constants must be UPPER_SNAKE_CASE
+- No magic numbers or strings
+
+---
+
+# 📚 NAMING CONVENTIONS
+
+- Files: camelCase
+- Classes: PascalCase
+- Interfaces: PascalCase
+- Constants: UPPER_SNAKE_CASE
+- Boolean variables must start with:
+  - is
+  - has
+  - should
+  - can
+
+Examples:
+
+- isActive
+- hasPermission
+- shouldProcess
+
+---
+
+# 🧪 TESTABILITY RULES
+
+- Services must be unit-testable without Express
+- No hidden side effects
+- No global state usage
+- Dependency injection preferred over hard imports
+
+---
+
+# 🌍 CONFIGURATION RULES
+
+- No hardcoded secrets
+- Do not access process.env directly in services
+- Use centralized config module
+- .env must never be committed
+
+---
+
+# 🚫 STRICT PROHIBITIONS
+
+- No business logic inside route
+- No Prisma in service
+- No cross-module repository calls
+- No any type usage
+- No returning Prisma models directly
+- No skipping validation
+- No tenant-unscoped queries
+
+---
+
+This rule file enforces:
+
+- Strict layering
+- Clean architecture
+- Type safety
+- Multi-tenant security
+- Performance optimization
+- Enterprise maintainability
+
+If violated → refactor before adding new features.

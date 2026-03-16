@@ -1,0 +1,157 @@
+---
+globs: "**/app/**/*.tsx,**/pages/**/*.tsx,**/*.tsx"
+alwaysApply: false
+---
+# 🔒 STRUCTURE ENFORCEMENT (NON-NEGOTIABLE)
+
+## Folder Rules
+
+- app/ → Routing only (App Router).
+- components/ → Shared reusable UI only.
+- lib/ → API clients, utilities, config.
+- hooks/ → Reusable custom hooks.
+- types/ → Shared TypeScript contracts.
+- styles/ → Global styles and theme variables.
+- public/ → Static assets.
+
+Do NOT:
+
+- Create custom routing folders outside app/.
+- Use CRA-style src/pages or src/routes.
+- Put business logic inside components.
+- Fetch data directly inside random utilities.
+
+---
+
+# 🧱 GLOBAL COMPONENT USAGE RULES
+
+Global reusable components MUST live in:
+
+components/ui/
+components/layout/
+components/forms/
+
+Examples of required shared primitives:
+
+- Button
+- Input
+- Select
+- Modal
+- Card
+- Table
+- Pagination
+- Spinner / Loader
+- ErrorState
+- EmptyState
+
+Rules:
+
+- Do NOT duplicate UI logic.
+- Do NOT create page-specific buttons when a shared one exists.
+- All pages must use shared Button, not raw <button>.
+- Use shared Form components for validation consistency.
+- All loading states must use global Loader component.
+- All error states must use global ErrorState component.
+
+If a reusable pattern appears twice → move to components/.
+
+---
+
+# 🧠 SERVER vs CLIENT ENFORCEMENT
+
+Default: Server Components.
+
+Add 'use client' ONLY if:
+
+- useState
+- useEffect
+- useContext
+- Browser APIs
+- Event handlers
+- Third-party client-only libraries
+
+Forbidden:
+
+- Marking entire layout as client unnecessarily.
+- Fetching same data in both server and client.
+
+Prefer:
+
+- Server data fetching.
+- Pass serialized props to client components.
+- Keep sensitive logic server-only.
+
+---
+
+# ⚡ DATA FETCHING RULES
+
+## Server Components
+
+- Use async page.tsx or layout.tsx.
+- Use fetch with caching control.
+- Use revalidate where appropriate.
+- Handle errors via error.tsx.
+
+## Client Components
+
+- Use lib/api client wrapper.
+- Prefer TanStack Query for async state.
+- Always handle:
+  - loading
+  - error
+  - empty state
+
+## Forbidden
+
+- Direct fetch calls scattered across components.
+- Un-typed API responses.
+- Ignoring error handling.
+
+---
+
+# 🌐 API LAYER STRUCTURE
+
+lib/api/
+client.ts # Browser-safe fetch
+server.ts # Server-only fetch
+endpoints.ts # Endpoint definitions
+
+Rules:
+
+- Never call fetch directly in UI without abstraction.
+- Never access process.env directly in components.
+- API base URL must come from lib/config.ts.
+
+---
+
+# 🧾 TYPESCRIPT ENFORCEMENT (STRICT MODE REQUIRED)
+
+## Zero `any` Policy
+
+Forbidden:
+
+- any
+- as any
+- implicit return types
+- untyped props
+- untyped API responses
+
+## Required
+
+- Define interface for ALL API responses.
+- Define interface for ALL request payloads.
+- Define interface for ALL component props.
+- Explicit return type for exported functions.
+
+---
+
+# 📦 STANDARD API RESPONSE INTERFACE
+
+Every API response must use:
+
+```ts
+export interface ApiResponse<T> {
+  data: T;
+  responseStatus: number;
+}
+```
