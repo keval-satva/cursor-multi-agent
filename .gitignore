@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+*.log
+prisma/migrations/
+*.sqlite
+*.sqlite-journal
+coverage
+.DS_Store
+*.tsbuildinfo
+/.cursor
+node_modules
